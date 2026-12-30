@@ -65,6 +65,80 @@ class _PanicIncidentFormViewState extends State<_PanicIncidentFormView> {
     _loadAreas();
   }
 
+  Future<void> _pickLocation() async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) {
+        final searchController = TextEditingController();
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final query = searchController.text.trim().toLowerCase();
+            final filtered = query.isEmpty
+                ? _availableAreas
+                : _availableAreas
+                    .where((a) => a.name.toLowerCase().contains(query))
+                    .toList();
+
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: 16,
+                  right: 16,
+                  top: 16,
+                  bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: searchController,
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        hintText: 'Cari lokasi...',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: searchController.text.isEmpty
+                            ? null
+                            : IconButton(
+                                onPressed: () {
+                                  searchController.clear();
+                                  setModalState(() {});
+                                },
+                                icon: const Icon(Icons.close),
+                              ),
+                      ),
+                      onChanged: (_) => setModalState(() {}),
+                    ),
+                    const SizedBox(height: 12),
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final area = filtered[index];
+                          return ListTile(
+                            title: Text(area.name),
+                            onTap: () => Navigator.pop(context, area.name),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (!mounted || selected == null) return;
+    setState(() {
+      _selectedLocation = selected;
+    });
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -235,35 +309,31 @@ class _PanicIncidentFormViewState extends State<_PanicIncidentFormView> {
                                       ),
                                     ),
                                   )
-                                : DropdownButtonHideUnderline(
-                                    child: DropdownButton<String>(
-                                      value: _selectedLocation,
-                                      hint: Text(
-                                        'Lokasi Kejadian ---',
-                                        style: TextStyle(
-                                          fontSize: 14.sp,
-                                          color: Colors.grey[600],
-                                        ),
-                                      ),
-                                      isExpanded: true,
-                                      icon: Icon(
-                                        Icons.keyboard_arrow_down,
-                                        color: Colors.grey[600],
-                                      ),
-                                      items: _availableAreas.map((area) {
-                                        return DropdownMenuItem<String>(
-                                          value: area.name,
-                                          child: Text(
-                                            area.name,
-                                            style: TextStyle(fontSize: 14.sp),
+                                : InkWell(
+                                    onTap: _pickLocation,
+                                    child: Padding(
+                                      padding: REdgeInsets.symmetric(
+                                          vertical: 12),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              _selectedLocation ??
+                                                  'Lokasi Kejadian ---',
+                                              style: TextStyle(
+                                                fontSize: 14.sp,
+                                                color: _selectedLocation == null
+                                                    ? Colors.grey[600]
+                                                    : Colors.black87,
+                                              ),
+                                            ),
                                           ),
-                                        );
-                                      }).toList(),
-                                      onChanged: (String? newValue) {
-                                        setState(() {
-                                          _selectedLocation = newValue;
-                                        });
-                                      },
+                                          Icon(
+                                            Icons.search,
+                                            color: Colors.grey[600],
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                   ),
@@ -676,14 +746,14 @@ class _PanicIncidentFormViewState extends State<_PanicIncidentFormView> {
           '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
       print('✅ Reporter Date: $reporterDate');
       final description = _kejadianController.text; // Hanya kejadian
-      final feedback = _tindakanController.text.isNotEmpty
+      final resolveAction = _tindakanController.text.isNotEmpty
           ? _tindakanController.text
-          : null; // Feedback dari tindakan, null jika kosong
+          : null; // ResolveAction dari tindakan, null jika kosong
       print('✅ Description: $description');
       print('✅ Description length: ${description.length} characters');
-      print('✅ Feedback: ${feedback ?? "null"}');
-      if (feedback != null) {
-        print('✅ Feedback length: ${feedback.length} characters');
+      print('✅ ResolveAction: ${resolveAction ?? "null"}');
+      if (resolveAction != null) {
+        print('✅ ResolveAction length: ${resolveAction.length} characters');
       }
 
       // Get selected incident type ID
@@ -700,11 +770,11 @@ class _PanicIncidentFormViewState extends State<_PanicIncidentFormView> {
         action: null,
         areasId: selectedArea.id,
         description: description,
-        feedback: feedback, // Feedback dari tindakan
+        feedback: null,
         idIncidentType: _selectedIncidentTypeId!,
         reporterDate: reporterDate,
         reporterId: reporterId,
-        resolveAction: null,
+        resolveAction: resolveAction, // ResolveAction dari tindakan
         solverDate: null,
         solverId: null,
         status: 'OPEN',
@@ -922,22 +992,14 @@ class _PanicIncidentFormViewState extends State<_PanicIncidentFormView> {
         return;
       }
 
-      // Initialize camera controller
-      _cameraController = CameraController(
-        _cameras!.first,
-        ResolutionPreset.high,
-      );
-
-      await _cameraController!.initialize();
-
       // Navigate to camera screen
       if (mounted) {
         final result = await Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => _CameraScreen(
-              cameraController: _cameraController!,
               fieldType: fieldType,
+              cameras: _cameras!,
             ),
           ),
         );
@@ -1050,12 +1112,12 @@ class _PanicIncidentFormViewState extends State<_PanicIncidentFormView> {
 
 // Camera Screen Widget
 class _CameraScreen extends StatefulWidget {
-  final CameraController cameraController;
   final String fieldType;
+  final List<CameraDescription> cameras;
 
   const _CameraScreen({
-    required this.cameraController,
     required this.fieldType,
+    required this.cameras,
   });
 
   @override
@@ -1063,6 +1125,44 @@ class _CameraScreen extends StatefulWidget {
 }
 
 class _CameraScreenState extends State<_CameraScreen> {
+  late CameraController _controller;
+  late Future<void> _initializeControllerFuture;
+  int _currentCameraIndex = 0;
+  bool _isControllerCreated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeCamera(0);
+  }
+
+  void _initializeCamera(int index) {
+    if (_isControllerCreated) {
+      _controller.dispose();
+    }
+    _controller = CameraController(
+      widget.cameras[index],
+      ResolutionPreset.high,
+    );
+    _isControllerCreated = true;
+    _initializeControllerFuture = _controller.initialize();
+  }
+
+  void _switchCamera() {
+    if (widget.cameras.length < 2) return;
+    
+    setState(() {
+      _currentCameraIndex = (_currentCameraIndex + 1) % widget.cameras.length;
+      _initializeCamera(_currentCameraIndex);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1075,7 +1175,35 @@ class _CameraScreenState extends State<_CameraScreen> {
       body: Column(
         children: [
           Expanded(
-            child: CameraPreview(widget.cameraController),
+            child: FutureBuilder<void>(
+              future: _initializeControllerFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.done) {
+                  return Stack(
+                    children: [
+                      CameraPreview(_controller),
+                      if (widget.cameras.length > 1)
+                        Positioned(
+                          top: 16,
+                          right: 16,
+                          child: IconButton(
+                            onPressed: _switchCamera,
+                            icon: const Icon(
+                              Icons.flip_camera_ios,
+                              color: Colors.white,
+                              size: 32,
+                            ),
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.black.withOpacity(0.5),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                }
+                return const Center(child: CircularProgressIndicator());
+              },
+            ),
           ),
           Container(
             height: 100.h,
@@ -1107,14 +1235,6 @@ class _CameraScreenState extends State<_CameraScreen> {
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: _switchCamera,
-                  icon: Icon(
-                    Icons.flip_camera_ios,
-                    color: Colors.white,
-                    size: 30.r,
-                  ),
-                ),
               ],
             ),
           ),
@@ -1125,7 +1245,8 @@ class _CameraScreenState extends State<_CameraScreen> {
 
   Future<void> _takePicture() async {
     try {
-      final image = await widget.cameraController.takePicture();
+      await _initializeControllerFuture;
+      final image = await _controller.takePicture();
       final file = File(image.path);
       if (mounted) {
         Navigator.pop(context, file);
@@ -1138,16 +1259,5 @@ class _CameraScreenState extends State<_CameraScreen> {
         ),
       );
     }
-  }
-
-  Future<void> _switchCamera() async {
-    // Implementation for switching camera would require getting available cameras
-    // and reinitializing with different camera
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Fitur ganti kamera akan ditambahkan'),
-        backgroundColor: Colors.orange,
-      ),
-    );
   }
 }

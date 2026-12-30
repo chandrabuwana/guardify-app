@@ -32,7 +32,7 @@ class _PersonnelListView extends StatefulWidget {
 const Map<String, String> _displayToApiStatus = {
   'Aktif': 'Active',
   'Pending': 'Pending',
-  'Non Aktif': 'Non Active', // API expects 'Non Active' not 'Inactive'
+  'Non Aktif': 'InActive', // API expects 'InActive'
 };
 
 class _PersonnelListViewState extends State<_PersonnelListView> with SingleTickerProviderStateMixin {
@@ -75,7 +75,7 @@ class _PersonnelListViewState extends State<_PersonnelListView> with SingleTicke
   void _onTabChanged() {
     if (_tabController.indexIsChanging) return;
 
-    const tabApiStatus = ['Active', 'Pending', 'Non Active'];
+    const tabApiStatus = ['Active', 'Pending', 'InActive'];
     final idx = _tabController.index;
     if (idx < 0 || idx >= tabApiStatus.length) return;
 

@@ -219,6 +219,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           position: 'Security', // Position might need to come from another API
           date: shiftDate,
           hasShift: true, // There is shift data available
+          isOnLeave: shift.isOnLeave, // IsOnLeave flag from API
         );
       } else {
         // No shift data available - hide work button
@@ -361,6 +362,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           break;
         case 3:
           message = 'Notifikasi';
+          navigationRoute = '/notification';
           break;
         default:
           message = 'Menu';

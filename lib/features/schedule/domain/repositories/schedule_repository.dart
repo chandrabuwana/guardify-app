@@ -167,6 +167,7 @@ class CurrentShiftData {
   final String? idShiftDetail;
   final String? shiftDate;
   final String? location;
+  final bool isOnLeave;
 
   const CurrentShiftData({
     required this.id,
@@ -180,6 +181,7 @@ class CurrentShiftData {
     this.idShiftDetail,
     this.shiftDate,
     this.location,
+    this.isOnLeave = false,
   });
 }
 
@@ -243,6 +245,7 @@ class RouteTask {
   final String status;
   final double? latitude;
   final double? longitude;
+  final double? radius;
 
   const RouteTask({
     required this.idAreas,
@@ -254,6 +257,7 @@ class RouteTask {
     required this.status,
     this.latitude,
     this.longitude,
+    this.radius,
   });
 }
 
