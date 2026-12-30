@@ -47,6 +47,7 @@ import 'features/tugas_lanjutan/presentation/bloc/tugas_lanjutan_bloc.dart';
 import 'core/constants/enums.dart';
 import 'core/constants/app_constants.dart';
 import 'core/security/security_manager.dart';
+import 'core/security/trusted_root_certificates.dart';
 import 'core/di/injection.dart';
 import 'core/navigation/app_navigator_key.dart';
 import 'core/design/colors.dart';
@@ -260,6 +261,8 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Harus sebelum koneksi HTTPS pertama
+  TrustedRootCertificates.install();
   debugPrint('✅ [Main] App starting...');
   AppLogger.info('✅ [Main] App starting...');
 
